@@ -12,6 +12,7 @@
 
 <p align="center">
   <a href="#run-locally">Run locally</a> ·
+  <a href="#deploy-on-render">Deploy on Render</a> ·
   <a href="#solve-your-first-cube">Scan and solve</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#troubleshooting">Troubleshooting</a>
@@ -49,7 +50,7 @@ Open two terminals in the cloned **RubiQ** folder. Keep both running while you u
 ```powershell
 cd backend
 py -3.13 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install fastapi uvicorn numpy opencv-python future==1.0.0
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m pip install --no-deps rubik-solver==0.2.0
 .\.venv\Scripts\python.exe main.py
 ```
@@ -77,7 +78,7 @@ From the repository root, start the backend in one terminal.
 ```bash
 cd backend
 python3.13 -m venv .venv
-.venv/bin/python -m pip install fastapi uvicorn numpy opencv-python future==1.0.0
+.venv/bin/python -m pip install -r requirements.txt
 .venv/bin/python -m pip install --no-deps rubik-solver==0.2.0
 .venv/bin/python main.py
 ```
@@ -93,6 +94,16 @@ npm run dev
 </details>
 
 For later sessions, run only the last command in each terminal from its respective folder.
+
+## Deploy on Render
+
+[Deploy RubiQ to Render](https://render.com/deploy?repo=https://github.com/dinethnethmika/RubiQ) using the included [configuration](render.yaml). Sign in, confirm the single web service uses the **Free** plan, then deploy. The service builds the React app and serves it alongside the Python API at one HTTPS address.
+
+When the service is live, open its HTTPS link on your phone or laptop and allow camera access. Visit `/api/health` on the same address to check the backend.
+
+- **Camera privacy** · While scanning, your browser sends frames to the hosted server over HTTPS. RubiQ processes them in memory and does not save them to disk. Run locally to keep those frames on your computer.
+- **First visit** · [Render’s free service](https://render.com/docs/free) sleeps after 15 minutes of inactivity. Opening it again can take about a minute. Monthly usage limits apply.
+- **Updates** · Automatic deploys are off. Use **Manual Deploy** in Render to publish new commits.
 
 ## How it works
 
@@ -110,7 +121,7 @@ With this local setup, the browser sends **camera frames** to the Python server 
 
 | Symptom | What to try |
 | --- | --- |
-| Camera unavailable | Allow camera access for the local site, close other apps using the webcam, then select **Try again**. |
+| Camera unavailable | Use the HTTPS link or localhost, allow camera access for the site, close other apps using the camera, then select **Try again**. |
 | A face won’t capture | Use even light, tilt the cube slightly to remove glare, and keep all nine stickers in view. Wait for the capture confirmation. |
 | The scan won’t validate | Check that each center is different and each color appears nine times. Compare the grids with the photos. If you twisted a layer between captures, start a new scan. |
 | The frontend can’t reach the solver | Open the [health check](http://127.0.0.1:8000/). If it fails, check the Python terminal and confirm the backend is running on port `8000`. |

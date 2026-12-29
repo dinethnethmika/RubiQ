@@ -1,10 +1,14 @@
 import logging
+import os
 from itertools import combinations
+from pathlib import Path
 from typing import Annotated
 
 import uvicorn
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 import alignment
@@ -12,14 +16,34 @@ import scanner
 import solver
 
 
+SERVE_UI = os.getenv("RUBIQ_SERVE_UI") == "1"
 app = FastAPI(title="RubiQ API")
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+
+# Both Vite's local proxy and the hosted UI use same-origin API requests.
+if SERVE_UI:
+    @app.exception_handler(RequestValidationError)
+    async def invalid_request(request: Request, exc: RequestValidationError):
+        # Validation details can contain the original camera frame.
+        return JSONResponse({"message": "Invalid scan or cube data."}, status_code=422)
+
+    @app.middleware("http")
+    async def hosted_requests(request: Request, call_next):
+        if request.method == "POST":
+            if request.headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
+                return JSONResponse({"message": "Expected JSON."}, status_code=415)
+            # Browser uploads are fixed-size JSON. Limit them before parsing.
+            size = request.headers.get("content-length", "")
+            if not size.isdecimal():
+                return JSONResponse({"message": "Content length required."}, status_code=411)
+            if len(size) > 7 or int(size) > 1024 * 1024:
+                return JSONResponse({"message": "Request too large."}, status_code=413)
+        response = await call_next(request)
+        response.headers["Permissions-Policy"] = "camera=(self), microphone=()"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        if request.url.path.startswith("/api/"):
+            response.headers["Cache-Control"] = "no-store"
+        return response
 
 Channel = Annotated[int, Field(ge=0, le=255)]
 RGB = tuple[Channel, Channel, Channel]
@@ -53,7 +77,7 @@ class CubeRequest(BaseModel):
     faces: dict[str, list[str]] | dict[str, str]
 
 
-@app.get("/")
+@app.get("/api/health")
 def health_check():
     return {"status": "Backend is online"}
 
@@ -154,6 +178,14 @@ def solve_cube(payload: CubeRequest):
         return {"status": "error", "message": "The solver could not finish. Review the faces and retry."}
     return {"status": "success", "message": "Cube solved", "cube_string": cube_string,
             "solution": solution}
+
+
+if SERVE_UI:
+    # Register the built frontend last so the API routes take precedence.
+    dist = Path(__file__).resolve().parents[1] / "frontend" / "dist"
+    app.mount("/", StaticFiles(directory=dist, html=True), name="frontend")
+else:
+    app.add_api_route("/", health_check, include_in_schema=False)
 
 
 if __name__ == "__main__":

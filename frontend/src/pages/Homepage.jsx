@@ -111,6 +111,12 @@ export default function HomePage({ onNavigateToScanner }) {
           </button>
         </motion.div>
 
+        {import.meta.env.PROD && (
+          <p className="mt-3 max-w-md text-sm text-neutral-400 text-balance">
+            While you scan, RubiQ sends camera frames to its server to read the colors. RubiQ doesn’t save them.
+          </p>
+        )}
+
         {/* Features Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-16 md:mt-24 text-left w-full relative z-10">
           <FeatureCard

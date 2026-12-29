@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: rubiq
+    runtime: python
+    plan: free
+    region: singapore
+    autoDeployTrigger: "off"
+    buildCommand: >-
+      python -m pip install -r backend/requirements.txt &&
+      python -m pip install --no-deps rubik-solver==0.2.0 &&
+      npm --prefix frontend ci --include=dev --no-audit --no-fund &&
+      npm --prefix frontend run build
+    startCommand: python -m uvicorn main:app --app-dir backend --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: RUBIQ_SERVE_UI
+        value: "1"
+      - key: OPENBLAS_NUM_THREADS
+        value: "1"
+      - key: OPENCV_FOR_THREADS_NUM
+        value: "1"
+      - key: OPENCV_IO_MAX_IMAGE_PIXELS
+        value: "1048576"

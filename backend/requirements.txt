@@ -1,0 +1,7 @@
+fastapi==0.170.1
+uvicorn==0.58.0
+pydantic==2.14.4
+numpy==2.6.0
+opencv-python-headless==5.1.0.95
+future==1.0.0
+# Install rubik-solver==0.2.0 separately with --no-deps to preserve future 1.0.

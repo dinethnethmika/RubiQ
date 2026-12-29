@@ -118,6 +118,7 @@ function Camera({ face, captures, onCapture, active, setFeedback }) {
       }
       lastTime = video.currentTime;
       try {
+        const frameTime = performance.now();
         const image = snapshot(video, canvas);
         const data = await request('scan', { image, previous, track: true }, signal);
         if (signal.aborted) return;
@@ -126,14 +127,14 @@ function Camera({ face, captures, onCapture, active, setFeedback }) {
           reset(center ? colors[center].name + ' already saved. Show a different center.' :
             'Waiting for a live camera image…');
         } else {
-          const now = performance.now();
-          if (now - lastGoodTime > 1050) readings = [];
+          // A slow server response shouldn't count as a break in tracking.
+          if (frameTime - lastGoodTime > 1050) readings = [];
           readings.push(data.valid ? data : null);
           if (readings.length > 10) readings.shift();
           const recent = readings.filter(Boolean);
           const latest = recent.at(-1);
           const matches = recent.filter(frame => consistent(frame.samples, latest.samples));
-          if (data.valid) lastGoodTime = now;
+          if (data.valid) lastGoodTime = performance.now();
           if (data.valid && matches.length >= readingsNeeded) {
             const reading = bestReading(matches);
             setFeedback({ face: next || face, saved: colors[reading.colors[4]].name,
